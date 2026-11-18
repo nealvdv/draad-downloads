@@ -34,11 +34,15 @@
   <button id="retry" type="button">Try again</button>
 </main>
 <script>
-  // In the reader's language where Draad has it (the four the app ships first, in Draad's order), else English.
+  // In the reader's language where Draad has it (the eight the website shows, in Draad's order), else English.
   const texts = {
     nl: ["Geen verbinding", "Draad kan nu niet laden. Zodra je weer online bent, probeert het vanzelf opnieuw.", "Opnieuw proberen"],
     fr: ["Pas de connexion", "Draad ne peut pas se charger pour l'instant. Il réessaiera tout seul dès que vous serez de nouveau en ligne.", "Réessayer"],
     de: ["Keine Verbindung", "Draad lässt sich gerade nicht laden. Sobald du wieder online bist, versucht Draad es von selbst erneut.", "Erneut versuchen"],
+    es: ["Sin conexión", "Draad no puede cargarse ahora. Lo intentará de nuevo por sí solo en cuanto vuelvas a estar en línea.", "Reintentar"],
+    it: ["Nessuna connessione", "Draad non riesce a caricarsi ora. Riproverà da solo appena sarai di nuovo online.", "Riprova"],
+    pt: ["Sem ligação", "O Draad não consegue carregar agora. Volta a tentar sozinho assim que estiveres outra vez online.", "Tentar outra vez"],
+    pl: ["Brak połączenia", "Draad nie może się teraz wczytać. Spróbuje ponownie sam, gdy tylko znów będziesz online.", "Spróbuj ponownie"],
   };
   const own = texts[navigator.language.slice(0, 2)];
   if (own) {

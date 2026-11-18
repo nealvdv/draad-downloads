@@ -87,6 +87,11 @@ function createWindow() {
     win.loadFile(offlinePage, {query: {retry: isOwn(url) ? url : startUrl}});
   });
 
+  // The page's process ended (out of memory, a crash): load it again instead of leaving a blank window.
+  win.webContents.on("render-process-gone", (_event, details) => {
+    if (details.reason !== "clean-exit") win.webContents.reload();
+  });
+
   // The mouse's back and forward buttons, and Alt+Left / Alt+Right, as in a browser.
   const history = win.webContents.navigationHistory;
   win.on("app-command", (_event, command) => {
