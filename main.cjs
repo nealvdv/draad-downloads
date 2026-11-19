@@ -88,8 +88,14 @@ function createWindow() {
   });
 
   // The page's process ended (out of memory, a crash): load it again instead of leaving a blank window.
+  // Not when it could not start at all (launch-failed, integrity-failure): a reload would fail the same way,
+  // forever. And at most once per half minute, so a page that crashes on every load cannot loop either.
+  let lastReload = 0;
   win.webContents.on("render-process-gone", (_event, details) => {
-    if (details.reason !== "clean-exit") win.webContents.reload();
+    if (!["crashed", "oom", "killed", "abnormal-exit"].includes(details.reason)) return;
+    if (Date.now() - lastReload < 30_000) return;
+    lastReload = Date.now();
+    win.webContents.reload();
   });
 
   // The mouse's back and forward buttons, and Alt+Left / Alt+Right, as in a browser.
