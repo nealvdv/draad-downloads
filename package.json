@@ -1,7 +1,7 @@
 {
   "name": "draad-downloads",
   "productName": "Draad",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Draad, free Bible study, for Windows, macOS and Linux",
   "author": "Neal Van de Velde (nealvdv)",
   "main": "main.cjs",
