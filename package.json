@@ -64,7 +64,7 @@
       "provider": "github",
       "owner": "nealvdv",
       "repo": "draad-downloads",
-      "releaseType": "release"
+      "releaseType": "draft"
     }
   },
   "devDependencies": {

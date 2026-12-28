@@ -1,6 +1,11 @@
 # The desktop installers, built on GitHub's own machines (no Mac needed here) and attached to a release.
-# Start it with a tag:  git tag desktop-v0.2.0 && git push origin desktop-v0.2.0
+# Start it with a tag:  git tag desktop-v0.2.0 && git push origin main desktop-v0.2.0
 # draad.app links to releases/latest/download/<name>, so the names carry no version (package.json).
+#
+# The release stays a draft, which nobody sees, until Windows, macOS and Linux are all there: on
+# 28 December 2026 GitHub had no Mac free, and the Mac link was a 404 while the release was public.
+# If one system fails, "Re-run failed jobs" finishes the same draft. Started by hand (workflow_dispatch)
+# it is a rehearsal: everything runs, and the draft stays a draft.
 name: Desktop installers
 
 on:
@@ -11,9 +16,38 @@ on:
 permissions:
   contents: write
 
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GH_REPO: ${{ github.repository }}
+
 jobs:
+  # One draft for the three systems, made before they start, so they don't each make their own.
+  draft:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.draft.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: draft
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "desktop-v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but package.json says $version."; exit 1
+          fi
+          # Every release, drafts too (they have no git tag yet).
+          state=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"v$version\") | .draft")
+          case "$state" in
+            "") gh release create "v$version" --draft --target "$GITHUB_SHA" --title "$version" --notes "" ;;
+            true) echo "The draft for $version is there already." ;;
+            *) echo "::error::Version $version is out already: raise the version in package.json."; exit 1 ;;
+          esac
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: draft
     strategy:
+      # One system without a free machine doesn't stop the others.
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -23,9 +57,6 @@ jobs:
           - os: ubuntu-latest
             target: --linux
     runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        working-directory: .
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -38,5 +69,22 @@ jobs:
       # signing certificates (CSC_LINK / Apple ID secrets), which are Neal's to get.
       - run: npx electron-builder ${{ matrix.target }} --publish always
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+  # Only when all three are done (needs), and only with every file in place.
+  publish:
+    needs: [draft, build]
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.draft.outputs.tag }}
+    steps:
+      - name: Check that every file is there
+        run: |
+          files=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded" and .size > 0) | .name')
+          echo "$files"
+          for file in Draad-Setup.exe Draad-portable.exe Draad.dmg Draad.AppImage latest.yml latest-mac.yml latest-linux.yml; do
+            grep -qxF "$file" <<< "$files" || { echo "::error::$file is missing, so $TAG stays a draft."; exit 1; }
+          done
+      - name: Make it public
+        if: github.ref_type == 'tag'
+        run: gh release edit "$TAG" --draft=false --latest
